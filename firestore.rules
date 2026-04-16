@@ -1,0 +1,126 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Fields: uid (string), email (string), displayName (string), role (string: admin|teacher|student), createdAt (timestamp)
+    //
+    // Collection: students
+    // Fields: uid (string), studentId (string), name (string), email (string), classId (string), parentName (string), parentPhone (string), address (string), enrollmentDate (string)
+    //
+    // Collection: teachers
+    // Fields: uid (string), teacherId (string), name (string), email (string), subjects (list), phone (string), joiningDate (string)
+    //
+    // Collection: classes
+    // Fields: id (string), name (string), section (string), classTeacherId (string)
+    //
+    // Collection: attendance
+    // Fields: date (string), classId (string), records (map: studentId -> status)
+    //
+    // Collection: results
+    // Fields: studentId (string), classId (string), subjectId (string), examName (string), marks (number), totalMarks (number), grade (string), date (string)
+    //
+    // Collection: fees
+    // Fields: studentId (string), amount (number), type (string), status (string: paid|pending), date (string), transactionId (string)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasRole(role) {
+      return isAuthenticated() && getUserData().role == role;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+             ( (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
+              request.auth.token.email == "mostafijur014@gmail.com" ||
+              request.auth.token.email == "admin@school.com");
+    }
+
+    function isTeacher() {
+      return hasRole('teacher');
+    }
+
+    function isStudent() {
+      return hasRole('student');
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && (
+        request.auth.uid == userId || 
+        request.auth.token.email == userId ||
+        (resource != null && resource.data.email == request.auth.token.email)
+      );
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role']) &&
+             data.role in ['admin', 'teacher', 'student'] &&
+             data.email is string &&
+             (data.uid == request.auth.uid || isAdmin());
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    // Users collection
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin());
+      allow create: if isAuthenticated() && (isValidUser(request.resource.data) || isAdmin());
+      allow update: if isAuthenticated() && (isOwner(userId) || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // Students collection
+    match /students/{studentId} {
+      allow read: if isAuthenticated() && (isOwner(resource.data.uid) || isAdmin() || isTeacher());
+      allow write: if isAdmin();
+    }
+
+    // Teachers collection
+    match /teachers/{teacherId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // Classes collection
+    match /classes/{classId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // Attendance collection
+    match /attendance/{attendanceId} {
+      allow read: if isAuthenticated() && (isAdmin() || isTeacher() || isStudent());
+      allow write: if isAdmin() || isTeacher();
+    }
+
+    // Results collection
+    match /results/{resultId} {
+      allow read: if isAuthenticated() && (isOwner(resource.data.studentId) || isAdmin() || isTeacher());
+      allow write: if isAdmin() || isTeacher();
+    }
+
+    // Fees collection
+    match /fees/{feeId} {
+      allow read: if isAuthenticated() && (isOwner(resource.data.studentId) || isAdmin());
+      allow write: if isAdmin();
+    }
+  }
+}

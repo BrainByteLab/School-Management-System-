@@ -1,0 +1,114 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with role-based access",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "teacher", "student"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Detailed student information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "studentId": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "classId": { "type": "string" },
+        "parentName": { "type": "string" },
+        "parentPhone": { "type": "string" },
+        "address": { "type": "string" },
+        "enrollmentDate": { "type": "string", "format": "date" }
+      },
+      "required": ["uid", "name", "classId"]
+    },
+    "Teacher": {
+      "title": "Teacher",
+      "description": "Detailed teacher information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "teacherId": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "subjects": { "type": "array", "items": { "type": "string" } },
+        "phone": { "type": "string" },
+        "joiningDate": { "type": "string", "format": "date" }
+      },
+      "required": ["uid", "name"]
+    },
+    "Class": {
+      "title": "Class",
+      "description": "Class/Grade information",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "section": { "type": "string" },
+        "classTeacherId": { "type": "string" }
+      },
+      "required": ["name"]
+    },
+    "Attendance": {
+      "title": "Attendance",
+      "description": "Daily attendance records",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "format": "date" },
+        "classId": { "type": "string" },
+        "records": { 
+          "type": "object",
+          "additionalProperties": { "type": "string", "enum": ["present", "absent", "late"] }
+        }
+      },
+      "required": ["date", "classId", "records"]
+    },
+    "Result": {
+      "title": "Result",
+      "description": "Student exam results",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "classId": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "examName": { "type": "string" },
+        "marks": { "type": "number" },
+        "totalMarks": { "type": "number" },
+        "grade": { "type": "string" },
+        "date": { "type": "string", "format": "date" }
+      },
+      "required": ["studentId", "subjectId", "marks"]
+    },
+    "Fee": {
+      "title": "Fee",
+      "description": "Fee payment records",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "amount": { "type": "number" },
+        "type": { "type": "string" },
+        "status": { "type": "string", "enum": ["paid", "pending"] },
+        "date": { "type": "string", "format": "date" },
+        "transactionId": { "type": "string" }
+      },
+      "required": ["studentId", "amount", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": { "schema": "User", "description": "User profiles" },
+    "/students/{uid}": { "schema": "Student", "description": "Student details" },
+    "/teachers/{uid}": { "schema": "Teacher", "description": "Teacher details" },
+    "/classes/{classId}": { "schema": "Class", "description": "Class definitions" },
+    "/attendance/{attendanceId}": { "schema": "Attendance", "description": "Attendance logs" },
+    "/results/{resultId}": { "schema": "Result", "description": "Exam results" },
+    "/fees/{feeId}": { "schema": "Fee", "description": "Fee records" }
+  }
+}

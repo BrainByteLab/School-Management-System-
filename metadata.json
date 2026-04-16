@@ -1,0 +1,6 @@
+{
+  "name": "EduStream SMS",
+  "description": "A comprehensive School Management System with role-based access for admins, teachers, and students. Features attendance tracking, result management, and fee modules.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
